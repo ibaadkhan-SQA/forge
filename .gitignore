@@ -1,0 +1,7 @@
+config.json
+state/
+models/
+voices/
+*.log*
+__pycache__/
+.venv/

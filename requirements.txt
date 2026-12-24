@@ -1,0 +1,7 @@
+faster-whisper==1.2.1
+numpy
+onnxruntime
+piper-tts==1.9.2
+PySide6_Essentials
+sounddevice
+huggingface_hub
