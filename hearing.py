@@ -27,6 +27,8 @@ MIN_SPEECH_MS = 200
 MAX_SECONDS = 25
 SURE = -0.45                     # average log-probability above which the fast model is trusted
 
+NAMES = "Forge, WhatsApp, voice note"    # words the careful model should expect
+
 UNFINISHED = re.compile(r"(\b(and|or|but|so|to|the|a|an|of|in|on|for|with|from|my|your|that|because|if|then|"
                         r"um|uh|like|is|are|can you|could you|please|also)|,|\.\.\.|-)\s*$", re.I)
 
@@ -112,7 +114,7 @@ class Transcriber:
         """Second opinion for a phrase the fast model wasn't sure about."""
         if u.logprob >= SURE or self.careful is None:
             return u.text
-        return self._run(self.careful, u.audio)[0] or u.text
+        return self._run(self.careful, u.audio, NAMES)[0] or u.text
 
 
 class Ears:
@@ -209,7 +211,11 @@ class Ears:
                 continue
             if not peek.done() and not full:
                 continue                                  # keep listening until the text is in
-            text, lp = peek.result()
+            try:
+                text, lp = peek.result()
+            except Exception as e:
+                print("hearing error:", repr(e), flush=True)
+                text, lp = "", -9.0
             if text and UNFINISHED.search(text) and silent < TRAIL_MS and not full:
                 continue
             audio = np.concatenate(speech)

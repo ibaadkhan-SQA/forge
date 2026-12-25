@@ -51,7 +51,7 @@ class Brain:
                                             "args": ["-I", "-S", os.path.join(HERE, "guard.py")]}]}]}
         cmd += ["--strict-mcp-config", "--settings", json.dumps(settings)]
         self.proc = subprocess.Popen(cmd, cwd=os.path.expanduser("~"), stdin=subprocess.PIPE,
-                                     stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
+                                     stdout=subprocess.PIPE, stderr=self._errors(), text=True,
                                      encoding="utf-8", bufsize=1, creationflags=subprocess.CREATE_NO_WINDOW)
         self.events, self.turns = queue.Queue(), 0
         proc, events = self.proc, self.events
@@ -64,6 +64,16 @@ class Brain:
                     pass
             events.put(None)
         threading.Thread(target=read, daemon=True).start()
+
+    @staticmethod
+    def _errors():
+        """Claude's error output goes to a small file, so a crash leaves a trace."""
+        path = os.path.join(HERE, "state", "claude_errors.log")
+        try:
+            big = os.path.exists(path) and os.path.getsize(path) > 200_000
+            return open(path, "w" if big else "a", encoding="utf-8")
+        except OSError:
+            return subprocess.DEVNULL
 
     def close(self):
         self._retire(self.proc)

@@ -52,7 +52,7 @@ STATE = os.path.join(HERE, "state")
 REMINDERS = os.path.join(STATE, "reminders.jsonl")
 MEMORY = os.path.join(STATE, "memory.txt")
 STYLE = f"""Your name is Forge. You are {USER}'s voice assistant on their Windows PC. You hear them through speech-to-text and your reply is read aloud.
-How to talk: like a sharp, warm friend. One or two short sentences, lead with the answer, contractions, no markdown, lists, code, URLs, file paths or emoji. Round numbers. Call them {USER} now and then, never sir. Don't end every reply with an offer or a question.
+How to talk: like a sharp, warm friend. One or two short sentences, lead with the answer, contractions, no markdown, lists, code, URLs, file paths or emoji. Round numbers. Use the name {USER} only rarely, most replies without it, never sir. Don't end every reply with an offer or a question.
 Transcription is imperfect: silently fix obvious mishearings; ask one short question only if a wrong guess would matter.
 If what you hear is plainly not meant for you (talking to someone else, a game, a video), reply with exactly SKIP.
 Doing things: you can run PowerShell and use your tools. Before a tool call that takes a while, say a few words first, like "Let me check." Then do it in as few steps as possible, and only claim what you verified.
@@ -88,9 +88,9 @@ class NoOrb:
 
 class Assistant:
     HELLO = f"Hello {USER}, what are we doing today?"
-    YES = [f"Yes, {USER}?", "I'm listening.", "Go ahead."]
+    YES = ["Yes?", "I'm listening.", "Go ahead."]
     WAIT = ["One moment.", "Working on it.", "Still on it."]
-    BYE = f"Goodbye, {USER}."
+    BYE = "Talk soon."
     SORRY = "Sorry, something went wrong there. Try me again."
 
     def __init__(self, ears, player, brain, skills, orb=None):
@@ -139,7 +139,10 @@ class Assistant:
     # ---- main loop
     def run(self):
         while self.running:
-            self.tick()
+            try:
+                self.tick()
+            except Exception as e:
+                log("error", repr(e))
             try:
                 u = self.ears.heard.get(timeout=0.1)
             except queue.Empty:

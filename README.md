@@ -23,6 +23,22 @@ Claude Code is run with `--dangerously-skip-permissions`, so it can run commands
 
 Things you ask it to remember are kept in `state/memory.txt` on your PC. Delete the file to forget. They are sent to Claude with each new conversation.
 
+## WhatsApp voice notes (optional)
+
+`voice_note.py "text"` sends a voice note in Forge's voice from the chat that is open in WhatsApp desktop. Nothing plays through your speakers. `open-chat.ps1 "name"` opens a chat first and saves a screenshot to check it; its click position may need adjusting for your screen.
+
+1. Install [VB-Cable](https://vb-audio.com/Cable/), then check your default speaker and microphone, because the installer may change them.
+2. List your microphone ids:
+
+        Get-PnpDevice -Class AudioEndpoint -PresentOnly | Where-Object InstanceId -like '*{0.0.1.*' | Format-List FriendlyName, InstanceId
+
+   The id is the part of `InstanceId` starting at `{0.0.1.`.
+3. Add this to `config.json`, with your two ids and the screen position of WhatsApp's mic button:
+
+        "voice_note": {"cable_mic": "{0.0.1.00000000}.{...}", "real_mic": "{0.0.1.00000000}.{...}", "button": [1881, 1041]}
+
+Forge isn't told about these scripts automatically. Ask it to remember where they are and to confirm with you before sending.
+
 ## Tests
 
     py tests/test_phrases.py

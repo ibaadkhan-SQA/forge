@@ -35,8 +35,9 @@ def after_wake(text):
 
 STOP = re.compile(r"^(no |hey |ok |okay |please |just |forge |hey forge )*(stop( (it|that|talking|there|please|now))?|wait( stop)?|cancel( (that|it))?|"
                   r"quiet|be quiet|silence|enough|that's enough|shut up|never ?mind|hold on|pause)( please| forge| now)*$")
-BYE = re.compile(r"^(ok |okay |alright |thanks |thank you |no )*(good ?bye|bye( bye)?|that's all|that is all|that will be all|stop listening|"
-                 r"go to sleep|leave me|i didn't call you|nothing)( forge| for now| now| thanks| thank you)*$")
+BYE = re.compile(r"^((ok|okay|alright|thanks|thank you|no|yeah|good|i'll call you|i will call you) )*(good ?bye|good ?night|bye( bye)?|that's all|that is all|"
+                 r"that will be all|stop listening|(you can )?go to sleep|leave me|i didn't call you|nothing)"
+                 r"( forge| for now| right now| now| thanks| thank you| i'll call you| i will call you)*$")
 QUIT = re.compile(r"^(ok |okay |please |just |lord |forge |now )*(shut|turn|switch|power|close|kill|quit|exit)( down| off)? (yourself|the assistant|the voice assistant|"
                   r"the voice bot|the bot|hello forge)( down| off)?( please| now| forge| i'll .*| i will .*)*$")
 YES = re.compile(r"^(forge |ok |okay |um |uh )*(yes|yeah|yep|yup|sure|go ahead|do it|confirm(ed)?|of course|absolutely|please do|proceed)\b")
