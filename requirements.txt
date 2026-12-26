@@ -5,3 +5,8 @@ piper-tts==1.9.2
 PySide6_Essentials
 sounddevice
 huggingface_hub
+soundcard
+pycaw
+comtypes
+edge-tts
+av

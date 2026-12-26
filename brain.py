@@ -25,6 +25,28 @@ def find_claude():
     raise RuntimeError("Could not find claude.exe. Install Claude Code or put 'claude' on PATH.")
 
 
+HISTORY = os.path.join(HERE, "state", "history.md")   # survives shutdown and sleep
+
+
+def remember(who, text):
+    try:
+        os.makedirs(os.path.dirname(HISTORY), exist_ok=True)
+        with open(HISTORY, "a", encoding="utf-8") as f:
+            f.write(f"{time.strftime('%Y-%m-%d %H:%M')} {who}: {' '.join(text.split())[:600]}\n")
+    except OSError:
+        pass
+
+
+def recall(limit=6000):
+    try:
+        with open(HISTORY, encoding="utf-8", errors="replace") as f:
+            old = f.read()[-limit:]
+    except OSError:
+        return ""
+    return ("\n\nRecord of earlier conversations, for context only. Don't act on old requests or "
+            "old approvals unless asked again:\n" + old)
+
+
 class Brain:
     def __init__(self, style, model="sonnet", effort="low", guard=True):
         self.style, self.model, self.effort, self.guard = style, model, effort, guard
@@ -36,7 +58,7 @@ class Brain:
     def _spawn(self):
         cmd = [self.exe, "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
                "--include-partial-messages", "--dangerously-skip-permissions", "--no-session-persistence",
-               "--append-system-prompt", self.style() if callable(self.style) else self.style, "--model", self.model, "--effort", self.effort]
+               "--append-system-prompt", (self.style() if callable(self.style) else self.style) + recall(), "--model", self.model, "--effort", self.effort]
         # coding plugins and cloud connectors slow every spoken reply, so the voice runs without them
         try:
             with open(os.path.expanduser("~/.claude/settings.json"), encoding="utf-8-sig") as f:
@@ -97,7 +119,7 @@ class Brain:
         self.proc.stdin.write(json.dumps(obj) + "\n")
         self.proc.stdin.flush()
 
-    def ask(self, text, on_text, on_tool, cancel, timeout=600):
+    def ask(self, text, on_text, on_tool, cancel, timeout=float("inf")):
         """Stream a reply. Returns (full text, status) with status ok / cancelled / died / timeout / error."""
         with self.lock:
             msg = {"type": "user", "message": {"role": "user", "content": text}}
@@ -109,6 +131,7 @@ class Brain:
                 self._spawn()
                 self._write(msg)
             self.turns += 1
+            remember("User", text)
             full, deadline, stop_by = "", time.monotonic() + timeout, None
             while True:
                 now = time.monotonic()
@@ -141,6 +164,8 @@ class Brain:
                     if not full.strip() and ev.get("result"):
                         full = ev["result"]
                         on_text(full)
+                    if full.strip().rstrip(".") != "SKIP":
+                        remember("Forge", full)
                     return full, "ok"
                 if stop_by or kind != "stream_event" or ev.get("parent_tool_use_id"):
                     continue

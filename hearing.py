@@ -5,6 +5,7 @@ wake Whisper up. Transcription starts during the pause at the end of a phrase, a
 pause needed is short for finished sentences and longer for ones that trail off ("and...").
 Everything runs on this PC; audio is never stored or sent anywhere.
 """
+import os
 import queue
 import re
 import threading
@@ -28,6 +29,16 @@ MAX_SECONDS = 25
 SURE = -0.45                     # average log-probability above which the fast model is trusted
 
 NAMES = "Forge, WhatsApp, voice note"    # words the careful model should expect
+
+def in_call():
+    """True while call_agent.py is running (it holds this named lock until it exits)."""
+    import ctypes
+    k32 = ctypes.windll.kernel32
+    handle = k32.OpenMutexW(0x00100000, False, "ForgeCallAgent")
+    if handle:
+        k32.CloseHandle(handle)
+    return bool(handle)
+
 
 UNFINISHED = re.compile(r"(\b(and|or|but|so|to|the|a|an|of|in|on|for|with|from|my|your|that|because|if|then|"
                         r"um|uh|like|is|are|can you|could you|please|also)|,|\.\.\.|-)\s*$", re.I)
@@ -84,14 +95,38 @@ class EchoGate:
         return self.hold >= 0
 
 
+GPU_LIBS = os.environ.get("FORGE_GPU_LIBS", "")
+GPU_MODEL = os.environ.get("FORGE_GPU_MODEL", "large-v3-turbo")
+
+
+def gpu_model():
+    """The large turbo model on the graphics card, or None so the processor models are used."""
+    try:
+        for lib in ("cublas", "cudnn", "cuda_nvrtc"):
+            path = os.path.join(GPU_LIBS, lib, "bin")
+            if GPU_LIBS and path not in os.environ["PATH"]:
+                os.environ["PATH"] = path + os.pathsep + os.environ["PATH"]
+        from faster_whisper import WhisperModel
+        model = WhisperModel(GPU_MODEL, device="cuda", compute_type="int8_float16")
+        list(model.transcribe(np.zeros(RATE, np.float32), language="en", beam_size=1)[0])   # fails here if broken
+        return model
+    except Exception as e:
+        print("graphics card hearing unavailable:", repr(e), flush=True)
+        return None
+
+
 class Transcriber:
     """Fast model for everything; the careful one only when the fast one is unsure."""
 
     def __init__(self, fast, careful=None, threads=6):
+        self.lock = threading.Lock()
+        big = gpu_model()
+        if big:                                        # accurate and quick, so one model does both jobs
+            self.fast, self.careful = big, None
+            return
         from faster_whisper import WhisperModel
         self.fast = WhisperModel(fast, device="cpu", compute_type="int8", cpu_threads=threads)
         self.careful = WhisperModel(careful, device="cpu", compute_type="int8", cpu_threads=threads) if careful else None
-        self.lock = threading.Lock()
 
     def _run(self, model, audio, hint="Forge"):
         if len(audio) < 2 * RATE:            # lone words are misheard without some silence around them
@@ -139,6 +174,8 @@ class Ears:
         self.stream.start()
 
     def feed(self, frame):
+        if in_call():                # the call assistant is talking to someone: stay out of it
+            return
         self.last_frame = time.monotonic()
         self.frames.put((self.last_frame, frame))
 

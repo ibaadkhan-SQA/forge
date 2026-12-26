@@ -17,6 +17,7 @@ BLOCK = 480                      # 20 ms
 ABBREV = re.compile(r"\b(mr|mrs|ms|dr|st|vs|etc|e\.g|i\.e|no|approx)\.$", re.I)
 SENTENCE = re.compile(r"[.!?…][\"')\]]*\s+|\n+")
 CLAUSE = re.compile(r"[,;:—]\s+|\s[–-]\s")
+from hearing import in_call
 
 
 def clean(text, say_as=None):
@@ -143,11 +144,15 @@ class Player:
         threading.Thread(target=self._play, daemon=True).start()
 
     def say(self, text, keep=False):
+        if in_call():                # the call would pick up our voice as the caller's
+            return
         with self.cv:
             self.pending += 1
             self.texts.put((self.gen, text, keep))
 
     def sound(self, audio):
+        if in_call():
+            return
         with self.cv:
             self.pending += 1
             self.texts.put((self.gen, audio, False))

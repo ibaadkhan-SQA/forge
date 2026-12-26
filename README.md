@@ -46,3 +46,7 @@ Forge isn't told about these scripts automatically. Ask it to remember where the
 ## Licence
 
 This code is MIT. The models and libraries it uses have their own licences (piper-tts is GPL-3.0). Claude and Claude Code are Anthropic products and are not open source.
+
+## WhatsApp calls (experimental)
+
+With a call already connected, `python call_agent.py "why you are calling"` talks to the other person in Urdu or English, then hangs up. It needs VB-Cable and the `voice_note` device ids in `config.json`. The hang-up fallback in `hangup.ps1` uses screen positions for one display layout. Spoken Urdu comes from Microsoft's online voice.
